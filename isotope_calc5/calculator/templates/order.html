@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Расчет остаточной активности изотопов{% endblock %}
+
+{% block content %}
+<div class="order-page">
+    <h1>РАСЧЕТ ОСТАТОЧНОЙ АКТИВНОСТИ ИЗОТОПОВ</h1>
+    
+    {% if calculation.status == 'DRAFT' %}
+    <div style="text-align: right; margin-bottom: 20px;">
+        <form method="post" action="{% url 'delete_calculation' calculation.id %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" style="
+                background: #ff4444; 
+                color: white; 
+                border: none; 
+                padding: 10px 20px; 
+                border-radius: 5px; 
+                cursor: pointer;">
+                Удалить заявку
+            </button>
+        </form>
+    </div>
+    {% endif %}
+    
+    <div class="order-configuration">
+        <h2>Параметры расчета</h2>
+        <form method="post" class="order-form">
+            {% csrf_token %}
+            <div class="params-grid">
+                <div class="param-group">
+                    <label for="time_elapsed">Время, прошедшее с начала (лет):</label>
+                    <input type="number" id="time_elapsed" name="time_elapsed" 
+                           value="{{ calculation.time_elapsed|default:'0' }}" step="0.1" min="0" required>
+                </div>
+                <!-- Закомментированная кнопка "Обновить параметры"
+                <button type="submit" class="calculate-btn">Обновить параметры</button>
+                -->
+            </div>
+        </form>
+    </div>
+
+    <div class="calculation-results">
+        <div class="result-header">
+            <h2>Результаты расчета</h2>
+            <p class="time-info">Прошедшее время: <strong>{{ calculation.time_elapsed|default:'0' }} лет</strong></p>
+            <p class="time-info">Статус заявки: <strong>{{ calculation.get_status_display }}</strong></p>
+        </div>
+
+        <div class="order-items-horizontal">
+            {% for isotope_item in calculation_isotopes %}
+            <div class="order-item-horizontal">
+                <div class="item-main-info">
+                    <img src="{{ isotope_item.isotope.image_url }}" 
+                         alt="{{ isotope_item.isotope.name }}" class="isotope-image-small">
+                    <div class="item-text">
+                        <h4>{{ isotope_item.isotope.name }}</h4>
+                        <p class="half-life">T½: {{ isotope_item.isotope.half_life }} лет</p>
+                    </div>
+                </div>
+                
+                <div class="item-inputs">
+                    <div class="input-group">
+                        <label>Начальная масса (г):</label>
+                        <input type="number" name="initial_amount_{{ isotope_item.id }}" 
+                               value="{{ isotope_item.initial_amount|default:'1' }}" step="0.001" min="0.001" class="amount-input">
+                    </div>
+                </div>
+                
+                <div class="item-results">
+                    <div class="result-group">
+                        <span class="result-label">Остаточная активность:</span>
+                        <span class="result-value">
+                            {% if isotope_item.remaining_activity %}
+                                {{ isotope_item.remaining_activity|floatformat:2 }} Бк
+                            {% else %}
+                                -
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align: center; padding: 40px;">
+                <p>В заявке нет изотопов для расчета</p>
+                <a href="{% url 'isotopes_list' %}" style="color: #14BF96;">Добавить изотопы</a>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if calculation_isotopes %}
+        <div class="total-result">
+            <div class="total-item">
+                <span class="total-label">Суммарная остаточная активность:</span>
+                <span class="total-value">
+                    {% if total_activity %}
+                        {{ total_activity|floatformat:2 }} Бк
+                    {% else %}
+                        -
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
